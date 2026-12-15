@@ -1,3 +1,5 @@
+import { StatusCard } from "../components/dashboard/status-card";
+
 export default function Home() {
   return (
     <main className="min-h-screen bg-[#F4F7F6] p-4">
@@ -9,21 +11,12 @@ export default function Home() {
         <p className="mt-2 text-[#5E706E]">
           Der digitale Aquarienmeister
         </p>
-
-        <div className="mt-6 rounded-xl border border-[#E2E8E6] bg-white p-4">
-          <h2 className="text-lg font-semibold text-[#9B3A3A]">
-            Handeln
-          </h2>
-
-          <p className="mt-2 text-[#1C2B2A]">
-            Nitrat liegt außerhalb des üblichen Bereichs.
-          </p>
-
-          <p className="mt-1 text-sm text-[#5E706E]">
-            Dazu 1 überfällige Aufgabe.
-          </p>
-        </div>
-
+        <StatusCard
+          title="Handeln"
+          message="Nitrat liegt außerhalb des üblichen Bereichs."
+          details="Dazu 1 überfällige Aufgabe."
+        />
+        
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-xl border border-[#E2E8E6] bg-white p-3">
             <p className="text-sm text-[#5E706E]">Temperatur</p>
