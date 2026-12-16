@@ -1,3 +1,7 @@
+// TODO:
+// Inventar nach Kategorien filterbar machen
+// (Dünger, Futter, Zusatz, Medikament, Material)
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -43,6 +47,13 @@ export default function InventoryPage() {
     return defaultInventory;
   });
 
+const [newName, setNewName] = useState("");
+const [newUnit, setNewUnit] = useState("ml");
+const [newMaxAmount, setNewMaxAmount] = useState("");
+const [showAddForm, setShowAddForm] = useState(false);
+
+const [expandedItems, setExpandedItems] = useState<number[]>([]);
+
   useEffect(() => {
     localStorage.setItem(
       "thaloro_inventory",
@@ -84,12 +95,70 @@ export default function InventoryPage() {
     );
   };
 
-  const resetInventory = () => {
+  const addItem = () => {
+    if (!newName.trim()) return;
+  
+    const maxAmount = Number(newMaxAmount);
+  
+    if (!Number.isFinite(maxAmount) || maxAmount <= 0) {
+      return;
+    }
+  
+const newItem: InventoryItem = {
+      id: Date.now(),
+      name: newName,
+      amount: maxAmount,
+      maxAmount,
+      unit: newUnit,
+      category: newCategory,
+      orderPending: false,
+    };
+  
+    setInventory((current) => [
+      ...current,
+      newItem,
+    ]);
+  
+    setNewName("");
+    setNewUnit("ml");
+    setNewMaxAmount("");
+    setShowAddForm(false);
+  };
+
+  const deleteItem = (id: number) => {
+  const confirmed = window.confirm(
+      "Artikel wirklich löschen?"
+    );
+  
+    if (!confirmed) {
+      return;
+    }
+  
+    setInventory((currentInventory) =>
+      currentInventory.filter(
+        (item) => item.id !== id
+      )
+    );
+  };
+
+const toggleExpanded = (id: number) => {
+    setExpandedItems((current) =>
+      current.includes(id)
+        ? current.filter(
+            (itemId) => itemId !== id
+          )
+        : [...current, id]
+    );
+  };
+
+const [newCategory, setNewCategory] = useState("Dünger");
+
+const resetInventory = () => {
     localStorage.removeItem("thaloro_inventory");
     setInventory(defaultInventory);
   };
 
-  const getInputAmount = (id: number) => {
+const getInputAmount = (id: number) => {
     const input = document.getElementById(
       `amount-${id}`
     ) as HTMLInputElement | null;
@@ -119,57 +188,204 @@ export default function InventoryPage() {
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div className="mb-6">
+  {!showAddForm ? (
+    <button
+      onClick={() => setShowAddForm(true)}
+      className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:bg-slate-50"
+    >
+      <span className="text-lg font-medium text-[#1C2B2A]">
+        ➕ Neuer Artikel
+      </span>
+    </button>
+  ) : (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mb-4 text-lg font-medium text-[#1C2B2A]">
+        ➕ Artikel hinzufügen
+      </div>
+
+      <input
+        type="text"
+        placeholder="Artikelname"
+        value={newName}
+        onChange={(e) =>
+          setNewName(e.target.value)
+        }
+       className="mb-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[#1C2B2A] placeholder:text-slate-500"
+      />
+
+<select
+  value={newCategory}
+  onChange={(e) =>
+    setNewCategory(e.target.value)
+  }
+  className="mb-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[#1C2B2A]"
+>
+  <option value="Dünger">🌿 Dünger</option>
+  <option value="Futter">🥫 Futter</option>
+  <option value="Zusatz">🧪 Zusatz</option>
+  <option value="Medikament">💊 Medikament</option>
+  <option value="Verbrauchsmaterial">
+    🧽 Verbrauchsmaterial
+  </option>
+  <option value="Sonstiges">📦 Sonstiges</option>
+</select>
+
+      <select
+        value={newUnit}
+        onChange={(e) =>
+          setNewUnit(e.target.value)
+        }
+        className="mb-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[#1C2B2A]"
+      >
+        <option value="ml">ml</option>
+        <option value="g">g</option>
+        <option value="Stück">Stück</option>
+      </select>
+
+      <input
+        type="number"
+        placeholder="Maximalbestand"
+        value={newMaxAmount}
+        onChange={(e) =>
+          setNewMaxAmount(e.target.value)
+        }
+  className="mb-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[#1C2B2A] placeholder:text-slate-500"
+      />
+
+      <div className="flex gap-2">
+        <button
+          onClick={addItem}
+          className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-white hover:bg-emerald-600"
+        >
+          Artikel anlegen
+        </button>
+
+        <button
+          onClick={() =>
+            setShowAddForm(false)
+          }
+          className="flex-1 rounded-xl bg-slate-500 px-3 py-2 text-white hover:bg-slate-600"
+        >
+          Abbrechen
+        </button>
+      </div>
+    </div>
+  )}
+
+  </div>
+
+         <div className="space-y-4">
           {inventory.map((item) => {
-            const percentage = Math.round(
+const percentage = Math.round(
               (item.amount / item.maxAmount) * 100
             );
 
-            const barPercentage = Math.min(
+const barPercentage = Math.min(
               100,
               Math.max(0, percentage)
             );
 
+const categoryIcon =
+            item.category === "Dünger"
+              ? "🌿"
+              : item.category === "Futter"
+              ? "🍽️"
+              : item.category === "Zusatz"
+              ? "🧪"
+              : item.category === "Medikament"
+              ? "💊"
+              : item.category === "Verbrauchsmaterial"
+              ? "🧽"
+              : "📦";
+
+            const autoExpanded =
+  percentage <= 20 ||
+  item.orderPending;
+
+const isExpanded =
+  autoExpanded ||
+  expandedItems.includes(item.id);
             return (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-              >
-                <div className="mb-2 text-lg font-medium text-[#1C2B2A]">
-                  {item.name}
-                </div>
+<div
+  key={item.id}
+  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+>
+  <div className="mb-2 flex items-center justify-between">
+  <button
+  onClick={() => toggleExpanded(item.id)}
+  className="flex flex-col items-start text-left"
+>
+  <div className="flex items-center gap-2">
+    <span className="text-sm text-slate-500">
+      {isExpanded ? "▼" : "▶"}
+    </span>
 
-                <div className="mb-2 text-sm text-slate-500">
-                  {item.amount} {item.unit} von{" "}
-                  {item.maxAmount} {item.unit} ({percentage}%)
-                </div>
+    <span className="text-lg font-medium text-[#1C2B2A]">
+  {categoryIcon} {item.name}
+</span>
+  </div>
 
-                <div className="mb-3">
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
-                    <div
-                      className={`h-3 rounded-full transition-all ${
-                        percentage > 50
-                          ? "bg-emerald-500"
-                          : percentage > 20
-                          ? "bg-amber-500"
-                          : "bg-red-500"
-                      }`}
-                      style={{
-                        width: `${barPercentage}%`,
-                      }}
-                    />
-                  </div>
-                </div>
 
-                {percentage <= 20 ? (
-                  <div className="mb-3 rounded-lg bg-red-100 p-2 text-sm font-medium text-red-800">
-                    🚨 Bestand kritisch
-                  </div>
-                ) : percentage <= 50 ? (
-                  <div className="mb-3 rounded-lg bg-amber-100 p-2 text-sm font-medium text-amber-800">
-                    ⚠ Bestand sinkt
-                  </div>
-                ) : null}
+</button>
+
+    <button
+      onClick={() => deleteItem(item.id)}
+      className="text-xl text-slate-400 hover:text-red-600"
+      title="Artikel löschen"
+    >
+      🗑
+    </button>
+  </div>
+
+  {!isExpanded && (
+  <span 
+    className={`ml-5 text-sm font-medium ${
+      percentage <= 20
+        ? "text-red-600"
+        : percentage <= 30
+        ? "text-amber-600"
+        : "text-slate-500"
+    }`}
+  >
+    {item.amount} {item.unit} ({percentage}%)
+    {item.orderPending ? " • 📦 bestellt" : ""}
+  </span>
+)}
+
+{isExpanded && (
+  <>
+    <div className="mb-2 text-sm font-medium text-slate-600">
+      {item.amount} {item.unit} von{" "}
+      {item.maxAmount} {item.unit} ({percentage}%)
+    </div>
+
+    <div className="mb-3">
+  <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
+    <div
+      className={`h-3 rounded-full transition-all ${
+        percentage > 50
+          ? "bg-emerald-500"
+          : percentage > 20
+          ? "bg-amber-500"
+          : "bg-red-500"
+      }`}
+      style={{
+        width: `${barPercentage}%`,
+      }}
+    />
+  </div>
+</div>
+
+{percentage <= 20 ? (
+  <div className="mb-3 rounded-lg bg-red-100 p-2 text-center text-sm font-medium text-red-800">
+    Bestand kritisch
+  </div>
+) : percentage <= 50 ? (
+  <div className="mb-3 rounded-lg bg-amber-100 p-2 text-center text-sm font-medium text-amber-800">
+    Bestand sinkt
+  </div>
+) : null}
 
 {(percentage <= 20 || item.orderPending) && (
   <>
@@ -194,77 +410,74 @@ export default function InventoryPage() {
   </>
 )}
 
-                <label
-                  htmlFor={`amount-${item.id}`}
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Aktion:
-                </label>
+<label
+  htmlFor={`amount-${item.id}`}
+  className="mb-2 block text-sm font-medium text-slate-700"
+>
+  Aktion:
+</label>
 
-                <input
-                  type="number"
-                  min="1"
-                  step="any"
-                  defaultValue="10"
-                  id={`amount-${item.id}`}
-                  className="
-                    mb-3
-                    w-full
-                    rounded-xl
-                    border
-                    border-slate-300
-                    bg-slate-50
-                    px-3
-                    py-3
-                    text-center
-                    text-lg
-                    font-semibold
-                    text-[#1C2B2A]
-                    outline-none
-                    focus:border-emerald-500
-                  "
-                />
+<input
+  type="number"
+  min="1"
+  step="any"
+  defaultValue="10"
+  id={`amount-${item.id}`}
+  className="
+    mb-3
+    w-full
+    rounded-xl
+    border
+    border-slate-300
+    bg-slate-50
+    px-3
+    py-3
+    text-center
+    text-lg
+    font-semibold
+    text-[#1C2B2A]
+    outline-none
+    focus:border-emerald-500
+  "
+/>
 
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      const amount =
-                        getInputAmount(item.id);
+<div className="flex gap-2">
+  <button
+    onClick={() => {
+      const amount = getInputAmount(item.id);
 
-                      if (amount > 0) {
-                        updateAmount(
-                          item.id,
-                          -amount
-                        );
-                      }
-                    }}
-                    className="flex-1 rounded-xl bg-red-500 px-3 py-2 text-white hover:bg-red-600"
-                  >
-                    Dosiert
-                  </button>
+      if (amount > 0) {
+        updateAmount(item.id, -amount);
+      }
+    }}
+    className="flex-1 rounded-xl bg-blue-500 px-3 py-2 text-white hover:bg-blue-600"
+  >
+    Verbraucht
+  </button>
 
-                  <button
-                    onClick={() => {
-                      const amount =
-                        getInputAmount(item.id);
+  <button
+    onClick={() => {
+      const amount = getInputAmount(item.id);
 
-                      if (amount > 0) {
-                        updateAmount(
-                          item.id,
-                          amount
-                        );
-                      }
-                    }}
-                    className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-white hover:bg-emerald-600"
-                  >
-                    Nachgefüllt
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </main>
-  );
+      if (amount > 0) {
+        updateAmount(item.id, amount);
+      }
+    }}
+    className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-white hover:bg-emerald-600"
+  >
+    Nachgefüllt
+  </button>
+</div>
+
+</>
+)}
+
+
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</main>
+);
 }
