@@ -324,7 +324,9 @@ return (
       className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
         selectedCategory === "Alle"
           ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
-: "border border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+          : categoryCounts.Alle === 0
+          ? "border border-slate-100 bg-slate-50 text-slate-400"
+          : "border border-slate-200 bg-white text-slate-600"
       }`}
     >
       📋 Alle ({categoryCounts.Alle})
@@ -334,7 +336,9 @@ return (
       onClick={() => setSelectedCategory("Dünger")}
       className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
         selectedCategory === "Dünger"
-          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
+          : categoryCounts.Dünger === 0
+          ? "border border-slate-100 bg-slate-50 text-slate-400"
           : "border border-slate-200 bg-white text-slate-600"
       }`}
     >
@@ -345,7 +349,9 @@ return (
       onClick={() => setSelectedCategory("Futter")}
       className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
         selectedCategory === "Futter"
-          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
+          : categoryCounts.Futter === 0
+          ? "border border-slate-100 bg-slate-50 text-slate-400"
           : "border border-slate-200 bg-white text-slate-600"
       }`}
     >
@@ -356,7 +362,9 @@ return (
       onClick={() => setSelectedCategory("Zusatz")}
       className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
         selectedCategory === "Zusatz"
-          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
+          : categoryCounts.Zusatz === 0
+          ? "border border-slate-100 bg-slate-50 text-slate-400"
           : "border border-slate-200 bg-white text-slate-600"
       }`}
     >
@@ -367,7 +375,9 @@ return (
       onClick={() => setSelectedCategory("Medikament")}
       className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
         selectedCategory === "Medikament"
-          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
+          : categoryCounts.Medikament === 0
+          ? "border border-slate-100 bg-slate-50 text-slate-400"
           : "border border-slate-200 bg-white text-slate-600"
       }`}
     >
@@ -378,7 +388,9 @@ return (
       onClick={() => setSelectedCategory("Verbrauchsmaterial")}
       className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
         selectedCategory === "Verbrauchsmaterial"
-          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
+          : categoryCounts.Verbrauchsmaterial === 0
+          ? "border border-slate-100 bg-slate-50 text-slate-400"
           : "border border-slate-200 bg-white text-slate-600"
       }`}
     >
