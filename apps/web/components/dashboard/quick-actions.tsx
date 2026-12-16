@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Droplets,
@@ -43,6 +44,51 @@ const actions: QuickAction[] = [
 ];
 
 export default function QuickActions() {
+  const [inventoryAlarm, setInventoryAlarm] =
+    useState(false);
+
+    useEffect(() => {
+      const checkInventoryAlarm = () => {
+        const storedInventory =
+          localStorage.getItem("thaloro_inventory");
+    
+        if (!storedInventory) {
+          setInventoryAlarm(false);
+          return;
+        }
+    
+        try {
+          const inventory =
+            JSON.parse(storedInventory);
+    
+          const hasCriticalItem =
+            inventory.some((item: any) => {
+              const percentage =
+                item.maxAmount > 0
+                  ? (item.amount /
+                      item.maxAmount) *
+                    100
+                  : 0;
+    
+              return percentage <= 20;
+            });
+    
+          setInventoryAlarm(hasCriticalItem);
+        } catch {
+          setInventoryAlarm(false);
+        }
+      };
+    
+      checkInventoryAlarm();
+    
+      const interval = setInterval(
+        checkInventoryAlarm,
+        2000
+      );
+    
+      return () => clearInterval(interval);
+    }, []);
+
   return (
     <div className="rounded-3xl bg-slate-950 p-5 shadow-sm">
       <h2 className="mb-4 text-lg font-semibold text-white">
@@ -52,6 +98,10 @@ export default function QuickActions() {
       <div className="grid grid-cols-2 gap-3">
         {actions.map((action) => {
           const Icon = action.icon;
+
+          const showInventoryAlert =
+  action.label === "Inventar" &&
+  inventoryAlarm;
 
           return (
             <Link
@@ -71,11 +121,45 @@ export default function QuickActions() {
                 hover:border-slate-500
               "
             >
-              <div
-                className={`flex h-12 w-12 items-center justify-center rounded-full ${action.color}`}
-              >
-                <Icon size={24} className="text-white" />
-              </div>
+              <div className="relative">
+  <div
+    className={`
+      flex
+      h-12
+      w-12
+      items-center
+      justify-center
+      rounded-full
+      ${action.color}
+      ${
+        showInventoryAlert
+          ? "inventory-alert"
+          : ""
+      }
+    `}
+  >
+    <Icon
+      size={24}
+      className="text-white"
+    />
+  </div>
+
+  {showInventoryAlert && (
+    <span
+      className="
+        absolute
+        right-0
+        top-0
+        h-3
+        w-3
+        rounded-full
+        bg-red-500
+        ring-2
+        ring-slate-950
+      "
+    />
+  )}
+</div>
 
               <span className="text-sm font-medium text-white">
                 {action.label}
