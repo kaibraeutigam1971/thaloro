@@ -10,20 +10,20 @@ import { inventory as defaultInventory } from "../../lib/data/inventory";
 type InventoryItem = (typeof defaultInventory)[number];
 
 export default function InventoryPage() {
-  const [inventory, setInventory] = useState<InventoryItem[]>(() => {
+const [inventory, setInventory] = useState<InventoryItem[]>(() => {
     if (typeof window === "undefined") {
       return defaultInventory;
     }
 
-    const savedInventory = localStorage.getItem("thaloro_inventory");
+const savedInventory = localStorage.getItem("thaloro_inventory");
 
     if (savedInventory) {
       try {
-        const parsedInventory = JSON.parse(savedInventory);
+const parsedInventory = JSON.parse(savedInventory);
 
         if (Array.isArray(parsedInventory)) {
           return parsedInventory.map((item) => {
-            const defaultItem = defaultInventory.find(
+const defaultItem = defaultInventory.find(
               (defaultEntry) => defaultEntry.id === item.id
             );
 
@@ -61,7 +61,7 @@ const [expandedItems, setExpandedItems] = useState<number[]>([]);
     );
   }, [inventory]);
 
-  const updateAmount = (
+const updateAmount = (
     id: number,
     change: number
   ) => {
@@ -82,7 +82,7 @@ const [expandedItems, setExpandedItems] = useState<number[]>([]);
     );
   };
 
-  const toggleOrder = (id: number) => {
+const toggleOrder = (id: number) => {
     setInventory((currentInventory) =>
       currentInventory.map((item) =>
         item.id === id
@@ -95,7 +95,7 @@ const [expandedItems, setExpandedItems] = useState<number[]>([]);
     );
   };
 
-  const addItem = () => {
+const addItem = () => {
     if (!newName.trim()) return;
   
     const maxAmount = Number(newMaxAmount);
@@ -125,8 +125,8 @@ const newItem: InventoryItem = {
     setShowAddForm(false);
   };
 
-  const deleteItem = (id: number) => {
-  const confirmed = window.confirm(
+const deleteItem = (id: number) => {
+const confirmed = window.confirm(
       "Artikel wirklich löschen?"
     );
   
@@ -153,6 +153,9 @@ const toggleExpanded = (id: number) => {
 
 const [newCategory, setNewCategory] = useState("Dünger");
 
+const [selectedCategory, setSelectedCategory] =
+  useState("Alle");
+
 const resetInventory = () => {
     localStorage.removeItem("thaloro_inventory");
     setInventory(defaultInventory);
@@ -172,13 +175,45 @@ const getInputAmount = (id: number) => {
     return amount;
   };
 
-  return (
+const filteredInventory =
+  selectedCategory === "Alle"
+    ? inventory
+    : inventory.filter(
+        (item) =>
+          item.category === selectedCategory
+      );
+
+      const categoryCounts = {
+        Alle: inventory.length,
+        Dünger: inventory.filter(
+          (item) => item.category === "Dünger"
+        ).length,
+        Futter: inventory.filter(
+          (item) => item.category === "Futter"
+        ).length,
+        Zusatz: inventory.filter(
+          (item) => item.category === "Zusatz"
+        ).length,
+        Medikament: inventory.filter(
+          (item) => item.category === "Medikament"
+        ).length,
+        Verbrauchsmaterial: inventory.filter(
+          (item) =>
+            item.category === "Verbrauchsmaterial"
+        ).length,
+        Sonstiges: inventory.filter(
+          (item) => item.category === "Sonstiges"
+        ).length,
+      };
+
+
+return (
     <main className="min-h-screen bg-[#F4F7F6] p-4">
       <div className="mx-auto max-w-md">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-3xl font-semibold text-[#1C2B2A]">
-            Inventar
-          </h1>
+        <h1 className="text-3xl font-semibold text-[#1C2B2A]">
+  Inventar
+  </h1>
 
           <button
             onClick={resetInventory}
@@ -190,18 +225,24 @@ const getInputAmount = (id: number) => {
 
         <div className="mb-6">
   {!showAddForm ? (
-    <button
-      onClick={() => setShowAddForm(true)}
-      className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:bg-slate-50"
-    >
-      <span className="text-lg font-medium text-[#1C2B2A]">
-        ➕ Neuer Artikel
-      </span>
-    </button>
+   <button
+   onClick={() => setShowAddForm(true)}
+   className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:bg-slate-50"
+ >
+   <span className="flex items-center gap-3 text-lg font-medium text-[#1C2B2A]">
+     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-lg font-bold text-white">
+       +
+     </span>
+     Neuen Artikel aufnehmen
+   </span>
+ </button>
   ) : (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-4 text-lg font-medium text-[#1C2B2A]">
-        ➕ Artikel hinzufügen
+      <div className="mb-4 flex items-center gap-3 text-lg font-medium text-[#1C2B2A]">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-base font-bold text-white">
+      +
+    </span> 
+    Artikel hinzufügen
       </div>
 
       <input
@@ -226,7 +267,7 @@ const getInputAmount = (id: number) => {
   <option value="Zusatz">🧪 Zusatz</option>
   <option value="Medikament">💊 Medikament</option>
   <option value="Verbrauchsmaterial">
-    🧽 Verbrauchsmaterial
+    🧽 Verbrauch
   </option>
   <option value="Sonstiges">📦 Sonstiges</option>
 </select>
@@ -275,8 +316,94 @@ const getInputAmount = (id: number) => {
 
   </div>
 
-         <div className="space-y-4">
-          {inventory.map((item) => {
+  <div className="mb-6">
+  <div className="grid grid-cols-2 gap-2">
+
+    <button
+      onClick={() => setSelectedCategory("Alle")}
+      className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
+        selectedCategory === "Alle"
+          ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
+: "border border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+      }`}
+    >
+      📋 Alle ({categoryCounts.Alle})
+    </button>
+
+    <button
+      onClick={() => setSelectedCategory("Dünger")}
+      className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
+        selectedCategory === "Dünger"
+          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          : "border border-slate-200 bg-white text-slate-600"
+      }`}
+    >
+      🌿 Dünger ({categoryCounts.Dünger})
+    </button>
+
+    <button
+      onClick={() => setSelectedCategory("Futter")}
+      className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
+        selectedCategory === "Futter"
+          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          : "border border-slate-200 bg-white text-slate-600"
+      }`}
+    >
+      🥫 Futter ({categoryCounts.Futter})
+    </button>
+
+    <button
+      onClick={() => setSelectedCategory("Zusatz")}
+      className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
+        selectedCategory === "Zusatz"
+          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          : "border border-slate-200 bg-white text-slate-600"
+      }`}
+    >
+      🧪 Zusatz ({categoryCounts.Zusatz})
+    </button>
+
+    <button
+      onClick={() => setSelectedCategory("Medikament")}
+      className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
+        selectedCategory === "Medikament"
+          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          : "border border-slate-200 bg-white text-slate-600"
+      }`}
+    >
+      💊 Medikament ({categoryCounts.Medikament})
+    </button>
+
+    <button
+      onClick={() => setSelectedCategory("Verbrauchsmaterial")}
+      className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
+        selectedCategory === "Verbrauchsmaterial"
+          ? "border-2 border-slate-500 bg-white text-slate-700 shadow-sm"
+          : "border border-slate-200 bg-white text-slate-600"
+      }`}
+    >
+      🧽 Verbrauch ({categoryCounts.Verbrauchsmaterial})
+    </button>
+
+
+
+  </div>
+</div>
+
+  <div className="space-y-4">
+  {filteredInventory.length === 0 ? (
+    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <div className="mb-2 text-lg font-medium text-[#1C2B2A]">
+        Dein Inventar ist noch leer.
+      </div>
+      <div className="text-sm text-slate-500">
+      Lege deinen ersten Artikel an und
+      behalte Bestände immer im Blick.
+      </div>
+    </div>
+  ) : (
+    filteredInventory.map((item) => {
+
 const percentage = Math.round(
               (item.amount / item.maxAmount) * 100
             );
@@ -475,9 +602,10 @@ const isExpanded =
 
           </div>
         );
-      })}
-    </div>
-  </div>
+      })
+  )}
+</div>
+</div>
 </main>
 );
 }
