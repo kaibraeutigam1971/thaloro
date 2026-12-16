@@ -1,0 +1,270 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { inventory as defaultInventory } from "../../lib/data/inventory";
+
+type InventoryItem = (typeof defaultInventory)[number];
+
+export default function InventoryPage() {
+  const [inventory, setInventory] = useState<InventoryItem[]>(() => {
+    if (typeof window === "undefined") {
+      return defaultInventory;
+    }
+
+    const savedInventory = localStorage.getItem("thaloro_inventory");
+
+    if (savedInventory) {
+      try {
+        const parsedInventory = JSON.parse(savedInventory);
+
+        if (Array.isArray(parsedInventory)) {
+          return parsedInventory.map((item) => {
+            const defaultItem = defaultInventory.find(
+              (defaultEntry) => defaultEntry.id === item.id
+            );
+
+            return {
+              ...defaultItem,
+              ...item,
+              maxAmount:
+                item.maxAmount > 0
+                  ? item.maxAmount
+                  : defaultItem?.maxAmount || 1,
+              orderPending:
+                item.orderPending ?? false,
+            };
+          });
+        }
+      } catch {
+        return defaultInventory;
+      }
+    }
+
+    return defaultInventory;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(
+      "thaloro_inventory",
+      JSON.stringify(inventory)
+    );
+  }, [inventory]);
+
+  const updateAmount = (
+    id: number,
+    change: number
+  ) => {
+    if (!Number.isFinite(change)) return;
+
+    setInventory((currentInventory) =>
+      currentInventory.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              amount: Math.max(
+                0,
+                item.amount + change
+              ),
+            }
+          : item
+      )
+    );
+  };
+
+  const toggleOrder = (id: number) => {
+    setInventory((currentInventory) =>
+      currentInventory.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              orderPending: !item.orderPending,
+            }
+          : item
+      )
+    );
+  };
+
+  const resetInventory = () => {
+    localStorage.removeItem("thaloro_inventory");
+    setInventory(defaultInventory);
+  };
+
+  const getInputAmount = (id: number) => {
+    const input = document.getElementById(
+      `amount-${id}`
+    ) as HTMLInputElement | null;
+
+    const amount = Number(input?.value);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return 0;
+    }
+
+    return amount;
+  };
+
+  return (
+    <main className="min-h-screen bg-[#F4F7F6] p-4">
+      <div className="mx-auto max-w-md">
+        <div className="mb-6 flex items-center justify-between">
+          <h1 className="text-3xl font-semibold text-[#1C2B2A]">
+            Inventar
+          </h1>
+
+          <button
+            onClick={resetInventory}
+            className="rounded-lg bg-slate-700 px-3 py-2 text-sm text-white hover:bg-slate-800"
+          >
+            Reset
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {inventory.map((item) => {
+            const percentage = Math.round(
+              (item.amount / item.maxAmount) * 100
+            );
+
+            const barPercentage = Math.min(
+              100,
+              Math.max(0, percentage)
+            );
+
+            return (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+              >
+                <div className="mb-2 text-lg font-medium text-[#1C2B2A]">
+                  {item.name}
+                </div>
+
+                <div className="mb-2 text-sm text-slate-500">
+                  {item.amount} {item.unit} von{" "}
+                  {item.maxAmount} {item.unit} ({percentage}%)
+                </div>
+
+                <div className="mb-3">
+                  <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className={`h-3 rounded-full transition-all ${
+                        percentage > 50
+                          ? "bg-emerald-500"
+                          : percentage > 20
+                          ? "bg-amber-500"
+                          : "bg-red-500"
+                      }`}
+                      style={{
+                        width: `${barPercentage}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {percentage <= 20 ? (
+                  <div className="mb-3 rounded-lg bg-red-100 p-2 text-sm font-medium text-red-800">
+                    🚨 Bestand kritisch
+                  </div>
+                ) : percentage <= 50 ? (
+                  <div className="mb-3 rounded-lg bg-amber-100 p-2 text-sm font-medium text-amber-800">
+                    ⚠ Bestand sinkt
+                  </div>
+                ) : null}
+
+{(percentage <= 20 || item.orderPending) && (
+  <>
+    {item.orderPending && (
+      <div className="mb-3 rounded-lg bg-blue-100 p-2 text-sm font-medium text-blue-800">
+        📦 Bestellung offen
+      </div>
+    )}
+
+    <button
+      onClick={() => toggleOrder(item.id)}
+      className={`mb-3 w-full rounded-xl px-3 py-2 text-white ${
+        item.orderPending
+          ? "bg-blue-700 hover:bg-blue-800"
+          : "bg-slate-600 hover:bg-slate-700"
+      }`}
+    >
+      {item.orderPending
+        ? "✓ Bestellung angelegt"
+        : "📦 Bestellung erstellen"}
+    </button>
+  </>
+)}
+
+                <label
+                  htmlFor={`amount-${item.id}`}
+                  className="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  Aktion:
+                </label>
+
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  defaultValue="10"
+                  id={`amount-${item.id}`}
+                  className="
+                    mb-3
+                    w-full
+                    rounded-xl
+                    border
+                    border-slate-300
+                    bg-slate-50
+                    px-3
+                    py-3
+                    text-center
+                    text-lg
+                    font-semibold
+                    text-[#1C2B2A]
+                    outline-none
+                    focus:border-emerald-500
+                  "
+                />
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      const amount =
+                        getInputAmount(item.id);
+
+                      if (amount > 0) {
+                        updateAmount(
+                          item.id,
+                          -amount
+                        );
+                      }
+                    }}
+                    className="flex-1 rounded-xl bg-red-500 px-3 py-2 text-white hover:bg-red-600"
+                  >
+                    Dosiert
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      const amount =
+                        getInputAmount(item.id);
+
+                      if (amount > 0) {
+                        updateAmount(
+                          item.id,
+                          amount
+                        );
+                      }
+                    }}
+                    className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-white hover:bg-emerald-600"
+                  >
+                    Nachgefüllt
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </main>
+  );
+}
