@@ -37,7 +37,7 @@ const actions: QuickAction[] = [
   },
   {
     label: "Inventar",
-    href: "/inventory",
+    href: "/inventory?filter=critical",
     icon: Package,
     color: "bg-violet-500",
   },

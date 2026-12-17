@@ -5,9 +5,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { inventory as defaultInventory } from "../../lib/data/inventory";
+import { SHOP_CONFIG } from "../../config/shop";
 
-type InventoryItem = (typeof defaultInventory)[number];
+type InventoryItem = (typeof defaultInventory)[number] & {
+  orderPlaced?: boolean;
+};
 
 export default function InventoryPage() {
 const [inventory, setInventory] = useState<InventoryItem[]>(() => {
@@ -34,8 +39,8 @@ const defaultItem = defaultInventory.find(
                 item.maxAmount > 0
                   ? item.maxAmount
                   : defaultItem?.maxAmount || 1,
-              orderPending:
-                item.orderPending ?? false,
+              orderPlaced: item.orderPlaced ?? false,
+              orderPending: false,
             };
           });
         }
@@ -53,6 +58,7 @@ const [newMaxAmount, setNewMaxAmount] = useState("");
 const [showAddForm, setShowAddForm] = useState(false);
 
 const [expandedItems, setExpandedItems] = useState<number[]>([]);
+const [pendingShopConfirmation, setPendingShopConfirmation] = useState<number | null>(null);
 
   useEffect(() => {
     localStorage.setItem(
@@ -82,20 +88,34 @@ const updateAmount = (
     );
   };
 
-const toggleOrder = (id: number) => {
-    setInventory((currentInventory) =>
-      currentInventory.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              orderPending: !item.orderPending,
-            }
-          : item
-      )
-    );
+  const confirmOrder = (id: number) => {
+    setPendingShopConfirmation(null);
+    setInventory((current) => current.map((item) =>
+      item.id === id ? { ...item, orderPlaced: true, orderPending: false } : item
+    ));
   };
 
-const addItem = () => {
+  const receiveOrder = (id: number) => {
+    const item = inventory.find((entry) => entry.id === id);
+    if (!item) return;
+    const input = window.prompt(
+      `Wie viel ${item.unit} von ${item.name} sind eingetroffen?`,
+      String(item.maxAmount)
+    );
+    if (input === null) return;
+    const received = Number(input.replace(",", "."));
+    if (!Number.isFinite(received) || received <= 0) {
+      window.alert("Bitte eine gültige Menge größer als 0 eingeben.");
+      return;
+    }
+    setInventory((current) => current.map((entry) =>
+      entry.id === id
+        ? { ...entry, amount: entry.amount + received, orderPlaced: false, orderPending: false }
+        : entry
+    ));
+  };
+
+  const addItem = () => {
     if (!newName.trim()) return;
   
     const maxAmount = Number(newMaxAmount);
@@ -156,6 +176,12 @@ const [newCategory, setNewCategory] = useState("Dünger");
 const [selectedCategory, setSelectedCategory] =
   useState("Alle");
 
+useEffect(() => {
+  if (new URLSearchParams(window.location.search).get("filter") === "critical") {
+    setSelectedCategory("Kritisch");
+  }
+}, []);
+
 const resetInventory = () => {
     localStorage.removeItem("thaloro_inventory");
     setInventory(defaultInventory);
@@ -175,27 +201,28 @@ const getInputAmount = (id: number) => {
     return amount;
   };
 
-const filteredInventory =
-  selectedCategory === "Alle"
-    ? inventory
-    : inventory.filter(
-        (item) =>
-          item.category === selectedCategory
-      );
+const isCritical = (item: InventoryItem) =>
+  item.maxAmount > 0 && (item.amount / item.maxAmount) * 100 <= 20;
+
+const filteredInventory = selectedCategory === "Alle"
+  ? inventory
+  : selectedCategory === "Kritisch"
+  ? inventory.filter(isCritical)
+  : selectedCategory === "Zusatz & Medizin"
+  ? inventory.filter((item) => item.category === "Zusatz" || item.category === "Medikament")
+  : inventory.filter((item) => item.category === selectedCategory);
 
       const categoryCounts = {
         Alle: inventory.length,
+        Kritisch: inventory.filter(isCritical).length,
         Dünger: inventory.filter(
           (item) => item.category === "Dünger"
         ).length,
         Futter: inventory.filter(
           (item) => item.category === "Futter"
         ).length,
-        Zusatz: inventory.filter(
-          (item) => item.category === "Zusatz"
-        ).length,
-        Medikament: inventory.filter(
-          (item) => item.category === "Medikament"
+        ZusatzMedizin: inventory.filter(
+          (item) => item.category === "Zusatz" || item.category === "Medikament"
         ).length,
         Verbrauchsmaterial: inventory.filter(
           (item) =>
@@ -211,9 +238,19 @@ return (
     <main className="min-h-screen bg-[#F4F7F6] p-4">
       <div className="mx-auto max-w-md">
         <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-3xl font-semibold text-[#1C2B2A]">
-  Inventar
-  </h1>
+        <div className="flex min-w-0 items-center gap-3">
+          <Image
+            src="/Thaloro-Logo.png"
+            alt="Thaloro Logo"
+            width={83}
+            height={48}
+            className="h-12 w-auto object-contain"
+            priority
+          />
+          <h1 className="text-3xl font-semibold text-[#1C2B2A]">
+            Inventar
+          </h1>
+        </div>
 
           <button
             onClick={resetInventory}
@@ -222,6 +259,14 @@ return (
             Reset
           </button>
         </div>
+
+        <Link
+          href="/"
+          className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-[#1C2B2A] shadow-sm transition hover:bg-slate-50"
+        >
+          <span aria-hidden="true">←</span>
+          Zurück zu Heute
+        </Link>
 
         <div className="mb-6">
   {!showAddForm ? (
@@ -318,6 +363,20 @@ return (
 
   <div className="mb-6">
   <div className="grid grid-cols-2 gap-2">
+    <button
+      type="button"
+      onClick={() => setSelectedCategory("Kritisch")}
+      className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
+        selectedCategory === "Kritisch"
+          ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
+          : categoryCounts.Kritisch === 0
+          ? "border border-slate-100 bg-slate-50 text-slate-400"
+          : "border border-slate-200 bg-white text-slate-600"
+      }`}
+    >
+      ⚠️ Kritisch ({categoryCounts.Kritisch})
+    </button>
+
 
     <button
       onClick={() => setSelectedCategory("Alle")}
@@ -359,29 +418,17 @@ return (
     </button>
 
     <button
-      onClick={() => setSelectedCategory("Zusatz")}
+      type="button"
+      onClick={() => setSelectedCategory("Zusatz & Medizin")}
       className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
-        selectedCategory === "Zusatz"
+        selectedCategory === "Zusatz & Medizin"
           ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
-          : categoryCounts.Zusatz === 0
+          : categoryCounts.ZusatzMedizin === 0
           ? "border border-slate-100 bg-slate-50 text-slate-400"
           : "border border-slate-200 bg-white text-slate-600"
       }`}
     >
-      🧪 Zusatz ({categoryCounts.Zusatz})
-    </button>
-
-    <button
-      onClick={() => setSelectedCategory("Medikament")}
-      className={`rounded-xl px-3 py-3 text-sm font-medium transition ${
-        selectedCategory === "Medikament"
-          ? "border-2 border-slate-800 bg-white text-slate-900 shadow-sm"
-          : categoryCounts.Medikament === 0
-          ? "border border-slate-100 bg-slate-50 text-slate-400"
-          : "border border-slate-200 bg-white text-slate-600"
-      }`}
-    >
-      💊 Medikament ({categoryCounts.Medikament})
+      🧪 Zusatz & Medizin ({categoryCounts.ZusatzMedizin})
     </button>
 
     <button
@@ -406,11 +453,10 @@ return (
   {filteredInventory.length === 0 ? (
     <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
       <div className="mb-2 text-lg font-medium text-[#1C2B2A]">
-        Dein Inventar ist noch leer.
+        {selectedCategory === "Kritisch" ? "Alles im grünen Bereich!" : inventory.length === 0 ? "Dein Inventar ist noch leer." : "Keine Artikel in dieser Kategorie."}
       </div>
       <div className="text-sm text-slate-500">
-      Lege deinen ersten Artikel an und
-      behalte Bestände immer im Blick.
+      {selectedCategory === "Kritisch" ? "Keine kritischen Bestände." : inventory.length === 0 ? "Lege deinen ersten Artikel an und behalte Bestände immer im Blick." : "Wähle eine andere Kategorie oder Alle."}
       </div>
     </div>
   ) : (
@@ -440,7 +486,7 @@ const categoryIcon =
 
             const autoExpanded =
   percentage <= 20 ||
-  item.orderPending;
+  item.orderPlaced;
 
 const isExpanded =
   autoExpanded ||
@@ -488,7 +534,7 @@ const isExpanded =
     }`}
   >
     {item.amount} {item.unit} ({percentage}%)
-    {item.orderPending ? " • 📦 bestellt" : ""}
+    {item.orderPlaced ? " • 🚚 Lieferung ausstehend" : ""}
   </span>
 )}
 
@@ -526,26 +572,56 @@ const isExpanded =
   </div>
 ) : null}
 
-{(percentage <= 20 || item.orderPending) && (
+{(percentage <= 20 || item.orderPlaced) && (
   <>
-    {item.orderPending && (
-      <div className="mb-3 rounded-lg bg-blue-100 p-2 text-sm font-medium text-blue-800">
-        📦 Bestellung offen
-      </div>
+    {item.orderPlaced ? (
+      <>
+        <div className="mb-3 rounded-lg bg-blue-100 p-2 text-center text-sm font-medium text-blue-800">
+          🚚 Bestellung unterwegs
+        </div>
+        <button
+          onClick={() => receiveOrder(item.id)}
+          className="mb-3 w-full rounded-xl bg-emerald-600 px-3 py-2 font-medium text-white hover:bg-emerald-700"
+        >
+          ✓ Lieferung erhalten
+        </button>
+      </>
+    ) : (
+      <>
+        <a
+          href={SHOP_CONFIG.productLinks[item.name] ?? SHOP_CONFIG.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => setPendingShopConfirmation(item.id)}
+          className="mb-3 block w-full rounded-xl bg-emerald-600 px-3 py-2 text-center font-medium text-white hover:bg-emerald-700"
+        >
+          🛒 Jetzt nachbestellen
+        </a>
+        {pendingShopConfirmation === item.id && (
+          <div className="mb-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+            <p className="mb-3 text-center text-sm font-medium text-slate-800">
+              Hast du das Produkt bestellt?
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => confirmOrder(item.id)}
+                className="flex-1 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              >
+                Ja, bestellt
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingShopConfirmation(null)}
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Nein, noch nicht
+              </button>
+            </div>
+          </div>
+        )}
+      </>
     )}
-
-    <button
-      onClick={() => toggleOrder(item.id)}
-      className={`mb-3 w-full rounded-xl px-3 py-2 text-white ${
-        item.orderPending
-          ? "bg-blue-700 hover:bg-blue-800"
-          : "bg-slate-600 hover:bg-slate-700"
-      }`}
-    >
-      {item.orderPending
-        ? "✓ Bestellung angelegt"
-        : "📦 Bestellung erstellen"}
-    </button>
   </>
 )}
 
